@@ -1,0 +1,102 @@
+# Visual Studio
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Bb]in/
+[Oo]bj/
+
+# Rider
+.idea/
+
+# NuGet
+*.nupkg
+# The packages folder can be ignored because of Package Restore
+**/packages/*
+!**/packages/build/
+
+# Visual Studio cache/options
+*.VC.db
+*.VC.VC.opendb
+
+# Resharper
+_ReSharper*/
+*.DotSettings.user
+
+# MSTest test results
+TestResults/
+
+# NuGet packages
+*.nupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# SQL Server files
+*.mdf
+*.ldf
+
+# User-specific files
+*.user
+*.rsuser
+*.suo
+*.userprefs
+
+# ASP.NET Scaffolding
+ScaffoldingReadMe.txt
+
+# Dotnet publish
+publish/
+
+# Local secrets
+secrets.json
+
+# OS generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+
+# JetBrains Rider
+.idea/
+
+# dotCover
+*.dotCover
+
+# Visual Studio Code workspace history
+.history/
+
+# Dependency directories
+node_modules/
+
+# Ignore build artifacts
+*.dll
+*.exe
+*.pdb
+
+# Ignore Rider and IntelliJ local files
+*.iml
+
+# Ignore generated test coverage files
+coverage*
+
+# Ignore local NuGet cache
+.nuget/
+
+# Ignore uploaded publish profiles
+*.PublishSettings
+
+# Ignore runtime directories
+bin/Debug/
+bin/Release/
+obj/Debug/
+obj/Release/
