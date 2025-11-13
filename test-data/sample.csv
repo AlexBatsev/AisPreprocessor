@@ -1,2 +1,4 @@
-# Timestamp,Type of mobile,MMSI,Latitude,Longitude,Navigational status,ROT,SOG,COG,Heading,IMO,Callsign,Name,Ship type,Cargo type,Width,Length,Type of position fixing device,Draught,Destination,ETA,Data source type,A,B,C,D
-13/11/2025 12:00:00,Class A,123456789,51.5074,-0.1278,Under way,0,12.5,180,0,IMO1234,CS1,TestShip,Passenger,0,20,GPS,5.0,Port,13/11/2025 18:00:00,Satellite,A,B,C,D
+Timestamp,TypeOfMobile,MMSI,Latitude,Longitude,NavigationalStatus,Length
+2025-01-01T12:00:00Z,AIS,123456789,52.0,4.0,Under way,100
+2025-01-01T12:01:00Z,AIS,987654321,53.0,5.0,At anchor,80
+2025-01-01T12:02:00Z,AIS,192837465,54.0,6.0,Moored,120

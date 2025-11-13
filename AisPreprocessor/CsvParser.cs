@@ -33,6 +33,12 @@ public class CsvParser
                 {
                     Console.WriteLine($"Record {count}: {record.Timestamp} | {record.MMSI} | {record.Latitude},{record.Longitude} | {record.TypeOfMobile} | {record.NavigationalStatus} | Length={record.Length}");
                 }
+
+                if (count >= 1000000)
+                {
+                    Console.WriteLine("Processed 1,000,000 records, stopping for demo purposes.");
+                    break;
+                }
             }
             catch (Exception ex)
             {
