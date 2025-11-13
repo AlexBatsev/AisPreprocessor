@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.36301.6 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataProcessing", "DataProcessing\DataProcessing.csproj", "{2A91267B-DA81-4815-87C5-EB4A95F991B6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AisPreprocessor", "AisPreprocessor\AisPreprocessor.csproj", "{2A91267B-DA81-4815-87C5-EB4A95F991B6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

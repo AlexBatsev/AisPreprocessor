@@ -1,8 +1,8 @@
-﻿using CsvHelper;
+using CsvHelper;
 using CsvHelper.Configuration;
 using System.Globalization;
 
-namespace DataProcessing;
+namespace AisPreprocessor;
 
 public class CsvParser
 {
@@ -23,19 +23,22 @@ public class CsvParser
         csv.Context.RegisterClassMap<ShipDataMap>();
         var count = 0;
 
-
-        await foreach (var record in csv.GetRecordsAsync<ShipData>())
+        while (await csv.ReadAsync())
         {
-            count++;
-            if (count % 100000 == 0)
-            if(record.Length > 100)
+            try
             {
-                // TODO: Add your processing logic here (e.g., write to DB, filter, etc.)
-                // Process each record without storing all in memory
-                // Example: write to DB or process logic here
-                Console.WriteLine($"{record.Timestamp} | {record.MMSI} | {record.Latitude},{record.Longitude} | {record.TypeOfMobile} | {record.NavigationalStatus} | {record.Length}");
+                var record = csv.GetRecord<ShipData>();
+                count++;
+                if (count % 100000 == 0 || count == 1)
+                {
+                    Console.WriteLine($"Record {count}: {record.Timestamp} | {record.MMSI} | {record.Latitude},{record.Longitude} | {record.TypeOfMobile} | {record.NavigationalStatus} | Length={record.Length}");
+                }
             }
-
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warning: failed to parse row {csv.Parser.Row}: {ex.Message}");
+                // continue processing next rows
+            }
         }
     }
 }

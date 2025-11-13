@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "DataProcessing": {
+    "AisPreprocessor": {
       "commandName": "Project",
       "commandLineArgs": "C:\\Downloads\\aisdk-2025-03-16.csv"
     }

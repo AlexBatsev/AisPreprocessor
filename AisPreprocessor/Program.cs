@@ -1,4 +1,4 @@
-﻿namespace DataProcessing;
+namespace AisPreprocessor;
 
 internal class Program
 {
@@ -8,7 +8,7 @@ internal class Program
         {
             Console.WriteLine("No CSV file path provided as a command-line argument.");
             Console.WriteLine("If you're debugging from VS Code press F5, make sure you have a launch configuration that passes the file path as an argument.");
-            Console.WriteLine("Example: add the CSV path to the 'args' array in .vscode/launch.json, or run: dotnet run --project DataProcessing -- <path-to-csv>");
+            Console.WriteLine("Example: add the CSV path to the 'args' array in .vscode/launch.json, or run: dotnet run --project AisPreprocessor -- <path-to-csv>");
             Console.WriteLine("Press Enter to exit...");
             Console.ReadLine();
             return;

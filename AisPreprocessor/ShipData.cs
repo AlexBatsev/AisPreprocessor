@@ -1,6 +1,6 @@
-﻿using System.Data;
+using System.Data;
 
-namespace DataProcessing;
+namespace AisPreprocessor;
 
 public class ShipData
 {

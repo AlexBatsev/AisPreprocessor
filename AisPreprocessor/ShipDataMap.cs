@@ -1,6 +1,6 @@
-﻿using CsvHelper.Configuration;
+using CsvHelper.Configuration;
 
-namespace DataProcessing;
+namespace AisPreprocessor;
 public sealed class ShipDataMap : ClassMap<ShipData>
 {
     public ShipDataMap()
@@ -37,4 +37,3 @@ public sealed class ShipDataMap : ClassMap<ShipData>
         Map(m => m.D).Name("D");
     }
 }
-
