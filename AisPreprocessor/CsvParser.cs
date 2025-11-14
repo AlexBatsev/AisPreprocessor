@@ -21,24 +21,13 @@ public class CsvParser
         using var reader = new StreamReader(filePath);
         using var csv = new CsvReader(reader, config);
         csv.Context.RegisterClassMap<ShipDataMap>();
-        var count = 0;
 
         while (await csv.ReadAsync())
         {
             try
             {
                 var record = csv.GetRecord<ShipData>();
-                count++;
-                if (count % 100000 == 0 || count == 1)
-                {
-                    Console.WriteLine($"Record {count}: {record.Timestamp} | {record.MMSI} | {record.Latitude},{record.Longitude} | {record.TypeOfMobile} | {record.NavigationalStatus} | Length={record.Length}");
-                }
-
-                if (count >= 1000000)
-                {
-                    Console.WriteLine("Processed 1,000,000 records, stopping for demo purposes.");
-                    break;
-                }
+                // Process the record
             }
             catch (Exception ex)
             {

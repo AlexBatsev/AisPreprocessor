@@ -1,4 +1,0 @@
-Timestamp,TypeOfMobile,MMSI,Latitude,Longitude,NavigationalStatus,Length
-2025-01-01T12:00:00Z,AIS,123456789,52.0,4.0,Under way,100
-2025-01-01T12:01:00Z,AIS,987654321,53.0,5.0,At anchor,80
-2025-01-01T12:02:00Z,AIS,192837465,54.0,6.0,Moored,120
