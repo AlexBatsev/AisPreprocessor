@@ -19,7 +19,7 @@ T0 rules
 Output layout
 - `outputFolder/config.json` — stores `T0`, `lastUpdated`, `version`, `dynamicDictionaries`, and `software` metadata (JSON keys use camelCase).
 - `outputFolder/<MMSI>/<MMSI>.json` — static ship data (one file per unique MMSI). Static fields are written once; if a static field later differs between records, the app throws an explanatory exception (static-contradiction is fatal unless in dry-run non-strict mode).
-- `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.0.csv` — headerless numeric CSV with daily time-series records for the ship (no compression).
+ - `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.csv` — headerless numeric CSV with daily time-series records for the ship (no compression). While processing, writers MUST use a temporary filename `<MMSI>-yyyy-mm-dd.csv.tmp` and atomically rename to the final filename on successful completion. On startup the Runner MUST fail-fast if any `*.csv.tmp` files are present so the operator can inspect and recover.
 
 `config.json` (minimal schema)
 - `version` (int)
@@ -32,8 +32,8 @@ Static vs dynamic fields
 - Static (stored in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, PositionFixingDevice, DataSourceType, A, B, C, D
 - Dynamic (time-series, dictionary-indexed where string): Timestamp (-> Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Draught, Destination, ETA
 
-Per-ship per-day CSV format
-- File: `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.0.csv`
+-Per-ship per-day CSV format
+- File: `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.csv`
 - Encoding: UTF-8, comma separated, CRLF line endings on Windows, invariant decimal point (`.`), headerless.
 - Column order (position → C# property name & type):
   1. `Time` (long?) — signed 64-bit seconds from T0; empty cell for null
@@ -59,17 +59,10 @@ Missing values and representation
 - No numeric sentinels like `-1` or `Int64.MinValue` are used in CSV; instead empties map to nullable types in C#.
 
 Merge, deduplication & conflicts
-- When processing a ZIP that produces per-ship-per-day files, if an existing file for the same ship/day exists, the app will load it read-write, merge the new data keeping strict time-increasing order and deduplicate.
-- Deduplication strategy: smart per-record merge — prefer non-null fields from the new record to overwrite nulls in existing record.
-- If both existing and new records have different non-null numeric/string values for the same `Time`, conflict detection rules apply. If a conflict is detected, conflicting lines are written to `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.conflict.N.csv` (N increments) and the original merge is not silently overwritten.
-
-Conflict detection thresholds (strict)
-- Position: haversine distance > 5 meters → conflict
-- SOG (speed): abs diff > 0.1 knots → conflict
-- COG (course): circular diff > 1 degree → conflict
-- Heading: abs diff > 2 degrees → conflict
-- ROT: abs diff > 0.1 (deg/s) → conflict
-- EtaSecondsUntil: abs diff > 30 seconds → conflict
+- Simple same-Time rule: if multiple rows share the same `Time` for the same `(MMSI, date)`, keep the first row observed and skip all subsequent rows with that exact `Time`. No additional numeric or spatial threshold checks are performed.
+- Writers should track the set of `Time` values already written for their `(MMSI, date)` and silently skip duplicates.
+- No conflict CSVs or JSONL aggregates are produced for intra-run same-Time duplicates under this rule.
+- Existing-file behavior remains unchanged: if a final per-ship-per-day CSV already exists from a prior run, the worker MUST abort processing that input and require operator intervention (do not attempt to merge or overwrite existing final files).
 
 Dry-run behavior
 - `--dry-run` is supported and by default runs in `quick` mode (sample-based). It simulates the full pipeline without writing production outputs.
@@ -95,7 +88,7 @@ Concurrency and re-runnability
 - The app is safe to re-run. Processed-status is determined by checking output artifacts (per-ship-per-day files) — if the per-ship per-day files already exist and contain the same records, the file will be skipped or merged depending on flags.
 
 Processed detection
-- The app decides which input files need processing by checking which per-ship-per-day output files would be produced and whether they exist. Files that would produce new/updated output are candidates for processing.
+- The app decides which input files need processing by deterministically computing the set of per-ship-per-day output files an input would produce (see TDD Input→Output mapping). If all target outputs already exist and contain no changes, the input may be skipped. This deterministic mapping allows safe re-runs without a separate manifest.
 
 Retention
 - Keep processed outputs forever (no automatic deletion or archival by the tool).
