@@ -29,7 +29,7 @@ public sealed class ShipDataMap : ClassMap<ShipData>
         Map(m => m.Destination).Name("Destination");
         Map(m => m.ETA).Name("ETA")
             .TypeConverterOption.Format("dd/MM/yyyy HH:mm:ss")
-            .Default(DateTime.MinValue);
+            .TypeConverterOption.NullValues(string.Empty, "Unknown", "Undefined", "N/A");
         Map(m => m.DataSourceType).Name("Data source type");
         Map(m => m.A).Name("A");
         Map(m => m.B).Name("B");

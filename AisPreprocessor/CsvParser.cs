@@ -6,7 +6,7 @@ namespace AisPreprocessor;
 
 public class CsvParser
 {
-    public static async Task ProcessLargeCsvAsync(string filePath)
+    public static async Task ProcessLargeCsvAsync(string filePath, Func<ShipData, Task>? perRecord = null)
     {
         var config = new CsvConfiguration(CultureInfo.InvariantCulture)
         {
@@ -27,7 +27,8 @@ public class CsvParser
             try
             {
                 var record = csv.GetRecord<ShipData>();
-                // Process the record
+                if (perRecord is not null)
+                    await perRecord(record);
             }
             catch (Exception ex)
             {
