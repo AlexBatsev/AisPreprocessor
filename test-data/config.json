@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "t0": "2025-03-16",
+  "lastUpdated": "2025-11-19T22:21:43.5317893Z",
+  "dynamicDictionaries": {
+    "Destination": [
+      "Unknown",
+      "EGENSE HALS",
+      "HVIDE SANDE",
+      "HJEM TIL KATE",
+      "ESBJ FANO",
+      "KERTEMINDE",
+      "FISHING",
+      "LVRIX\u003ENLRTM"
+    ],
+    "NavigationalStatus": [
+      "Unknown value",
+      "Under way using engine",
+      "Engaged in fishing",
+      "Restricted maneuverability",
+      "Under way sailing",
+      "Moored",
+      "Constrained by her draught",
+      "Reserved for future amendment [HSC]",
+      "Power-driven vessel towing astern"
+    ]
+  },
+  "software": {
+    "name": "ais-preprocessor",
+    "version": "0.1.0"
+  }
+}
