@@ -4,6 +4,9 @@ Purpose
 - Concrete, actionable implementation steps derived from PRODUCT_REQUIREMENTS_SPEC.md and TECHNICAL_DESIGN.md.
 - This plan is focused on delivering a working, tested, maintainable .NET 9 console tool that implements the TDD rules and the PRS requirements.
 
+Operational Simplicity
+- **Code simplicity is a key invariant.** If any final outputs exist for an input's date, the input is refused and not processed. No partial processing per-input is allowed: outputs are produced only by this app, and inputs are either processed entirely or skipped.
+
 - Scope and priorities
 - Phase 1 (MVP): parsing, `Config` singleton (in-memory) for dictionaries and T0, per-ship CSV writing (.csv.tmp -> rename), config.json load/save on startup/shutdown, `NullOutputWriter` for dry-run, and unit tests for parsing and config behavior.
 - Phase 2: conflict detection and conflict CSVs, static JSON writes and static-contradiction handling, logging and rotating logs, parallel worker scheduling, startup validation for orphan .csv.tmp files.

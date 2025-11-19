@@ -1,12 +1,16 @@
 using CsvHelper;
 using CsvHelper.Configuration;
 using System.Globalization;
+using System.IO.Compression;
+using System.Threading;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
 
 namespace AisPreprocessor;
 
 public class CsvParser
 {
-    public static async Task ProcessLargeCsvAsync(string filePath, Func<ShipData, Task>? perRecord = null)
+    public static async Task ProcessLargeCsvAsync(string filePath, Func<ShipData, Task>? perRecord = null, CancellationToken cancellationToken = default)
     {
         var config = new CsvConfiguration(CultureInfo.InvariantCulture)
         {
@@ -37,4 +41,6 @@ public class CsvParser
             }
         }
     }
+
+    
 }

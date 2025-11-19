@@ -6,6 +6,7 @@ public sealed class FileShipDayWriter : IShipDayWriter
     private readonly FileStream _stream;
     private readonly StreamWriter _writer;
     private readonly object _writeLock = new();
+    private readonly HashSet<long> _seenTimes = new();
 
     public FileShipDayWriter(string tmpPath)
     {
@@ -21,6 +22,17 @@ public sealed class FileShipDayWriter : IShipDayWriter
     public Task WriteRowAsync(ShipDataOut row)
     {
         if (row is null) throw new ArgumentNullException(nameof(row));
+
+        // If Time present, dedupe same-Time rows (keep first observed)
+        if (row.Time.HasValue)
+        {
+            lock (_writeLock)
+            {
+                if (_seenTimes.Contains(row.Time.Value))
+                    return Task.CompletedTask;
+                _seenTimes.Add(row.Time.Value);
+            }
+        }
 
         // Serialize row to CSV line
         var parts = new string?[]

@@ -3,6 +3,9 @@
 Purpose
 - Capture the implementation-level design for converting large AIS CSV inputs into compact, per-ship time-series CSVs and supporting metadata.
 
+Operational Simplicity
+- **Code simplicity is a key invariant.** If any final outputs exist for an input's date, the input is refused and not processed. No partial processing per-input is allowed: outputs are produced only by this app, and inputs are either processed entirely or skipped.
+
 Input
 - Input folder contains `.zip` files; each `.zip` contains exactly one `.csv` with AIS records.
 - Typical input size: 0.5 – 20 GB per file.

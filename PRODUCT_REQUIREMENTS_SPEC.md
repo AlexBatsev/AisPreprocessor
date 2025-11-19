@@ -3,6 +3,9 @@
 Short summary
 - Purpose: convert bulky AIS CSV input (zipped CSV files) into compact, per-ship, per-day numeric CSVs and ship-level JSON, with reusable dynamic-value dictionaries and safe re-runs.
 
+Operational Simplicity
+- **Code simplicity is a key invariant.** If any final outputs exist for an input's date, the input is refused and not processed. No partial processing per-input is allowed: outputs are produced only by this app, and inputs are either processed entirely or skipped.
+
 Input
 - Folder of `.zip` files; each `.zip` contains exactly one `.csv` with AIS records.
 - Typical input file size: 0.5 — 20 GB.
