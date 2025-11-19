@@ -1,18 +1,24 @@
 namespace AisPreprocessor;
 
-public class NullShipDayWriter : IAsyncDisposable
+public sealed class NullShipDayWriter : IShipDayWriter
 {
     private long _rows;
 
-    public void Write(ShipDataOut row)
+    public NullShipDayWriter(string mmsi, DateOnly date)
+    {
+    }
+
+    public Task WriteRowAsync(ShipDataOut row)
     {
         System.Threading.Interlocked.Increment(ref _rows);
+        return Task.CompletedTask;
     }
 
-    public long Rows => System.Threading.Interlocked.Read(ref _rows);
-
-    public ValueTask DisposeAsync()
+    public Task FinalizeAsync()
     {
-        return ValueTask.CompletedTask;
+        Console.WriteLine($"NullShipDayWriter rows={System.Threading.Interlocked.Read(ref _rows)}");
+        return Task.CompletedTask;
     }
+
+    public void Dispose() { }
 }
