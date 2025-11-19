@@ -82,14 +82,18 @@ public sealed class Worker
                         EtaSecondsUntil = record.ETA.HasValue ? (long?)(record.ETA.Value - record.Timestamp).TotalSeconds : null
                     };
 
-                    // Dynamic dictionaries: NavigationalStatus and Destination
+                    // Dynamic dictionaries: NavigationalStatus and Destination (treat 'Unknown' as null)
                     if (!string.IsNullOrWhiteSpace(record.NavigationalStatus))
                     {
-                        outRow.NavigationalStatusIndex = Config.Instance.GetOrAddIndex("NavigationalStatus", record.NavigationalStatus!.Trim());
+                        var nav = record.NavigationalStatus!.Trim();
+                        if (!nav.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
+                            outRow.NavigationalStatusIndex = Config.Instance.GetOrAddIndex("NavigationalStatus", nav);
                     }
                     if (!string.IsNullOrWhiteSpace(record.Destination))
                     {
-                        outRow.DestinationIndex = Config.Instance.GetOrAddIndex("Destination", record.Destination!.Trim());
+                        var dest = record.Destination!.Trim();
+                        if (!dest.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
+                            outRow.DestinationIndex = Config.Instance.GetOrAddIndex("Destination", dest);
                     }
 
                     // Determine date for writer (UTC date of timestamp)

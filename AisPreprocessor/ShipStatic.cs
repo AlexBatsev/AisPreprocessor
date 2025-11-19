@@ -65,12 +65,19 @@ public sealed class ShipStatic : IDisposable
         if (d is null) throw new ArgumentNullException(nameof(d));
         if (_model is null) _model = new ShipStaticModel { Mmsi = _mmsi };
 
+        static string? Normalize(string? s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return null;
+            var trimmed = s.Trim();
+            return trimmed.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ? null : trimmed;
+        }
+
         void MergeField(Func<string?> getter, Action<string?> setter, string? incoming, string fieldName)
         {
-            if (string.IsNullOrWhiteSpace(incoming)) return;
-            incoming = incoming.Trim();
-            var current = getter();
-            if (string.IsNullOrWhiteSpace(current))
+            incoming = Normalize(incoming);
+            if (incoming is null) return; // treat Unknown/empty as missing
+            var current = Normalize(getter());
+            if (current is null)
             {
                 setter(incoming);
                 _dirty = true;

@@ -50,8 +50,8 @@ Data Formats
    11. `EtaSecondsUntil` (long?) — signed 64-bit seconds until ETA relative to the record Time; integer or empty
 
 Static vs Dynamic Fields
-- Static fields (stored once per MMSI in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, PositionFixingDevice, DataSourceType, A, B, C, D
-- Dynamic fields (time-series in per-day CSVs; strings are dictionary-indexed): Timestamp (→ Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Draught, Destination, ETA (→ EtaSecondsUntil)
+- Static fields (stored once per MMSI in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, PositionFixingDevice, DataSourceType, A, B, C, D. Literal `Unknown` (any casing) is treated as missing (null) and ignored so later real values do not count as contradictions.
+- Dynamic fields (time-series in per-day CSVs; strings are dictionary-indexed): Timestamp (→ Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Draught, Destination, ETA (→ EtaSecondsUntil). Dynamic string values equal to `Unknown` are normalized to null (no dictionary entry; empty CSV cell).
 
 CSV parsing examples & rules
 
@@ -178,12 +178,12 @@ CSV parsing examples & rules
      ```
 
 **General parsing rules**:
-- **Empty cell or whitespace-only** → map to nullable type (`double?`, `int?`, `long?`) → `null` → write as empty cell in output CSV.
-- **Non-empty string fields** (NavigationalStatus, Destination): ALL non-empty strings are added to `dynamicDictionaries` (if not already present) and replaced with their dictionary index in the output CSV. The system does not interpret meaning — "Unknown value", "ROTTERDAM", "N/A", or any other non-empty string is treated equally and indexed.
-- **Empty string fields** (NavigationalStatus, Destination): empty or whitespace-only strings → `null` → empty cell in output (no dictionary entry).
-- **Non-numeric tokens in numeric columns** (e.g., "Unknown" in ROT field, "Undefined" in Draught): CsvHelper parse fails → map to `null` → write as empty cell and log Warning.
-- **Time calculation**: `Time = (long)(Timestamp - t0).TotalSeconds`. Negative values allowed (for timestamps before `t0`).
-- **ETA transformation**: if ETA is present and valid, compute `EtaSecondsUntil = (long)(ETA - Timestamp).TotalSeconds`; otherwise `null` → empty cell.
+- **Empty cell / whitespace / literal `Unknown`** → normalized to `null` for all string fields → empty cell in output CSV.
+- **Non-empty string fields (NavigationalStatus, Destination)**: all non-empty strings except the literal `Unknown` are added to `dynamicDictionaries` and replaced with their dictionary index. `Unknown value` (different phrase) is still indexed; only exact `Unknown` (case-insensitive) is skipped.
+- **Empty string / `Unknown` values** (NavigationalStatus, Destination): cause no dictionary entry (null → empty cell).
+- **Non-numeric tokens in numeric columns** (e.g., "Unknown" in ROT field, "Undefined" in Draught): parse fails → map to `null` → empty cell + Warning.
+- **Time calculation**: `Time = (long)(Timestamp - t0).TotalSeconds` (negative allowed).
+- **ETA transformation**: valid ETA → `(ETA - Timestamp).TotalSeconds`; invalid/"Unknown" → null.
 
 Dry-run sampling (quick mode)
 - `--dry-run=quick` sampling policy: sample up to `min(1000, max(100, floor(0.0001 * rows)))` rows per input file, stratified by selecting evenly across the file (approximate equal offsets). `--dry-run=full` processes all rows.

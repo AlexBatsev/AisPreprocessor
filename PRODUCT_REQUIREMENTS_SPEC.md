@@ -32,8 +32,8 @@ Output layout
 - `software` (object): `{ name, version }`
 
 Static vs dynamic fields
-- Static (stored in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, PositionFixingDevice, DataSourceType, A, B, C, D
-- Dynamic (time-series, dictionary-indexed where string): Timestamp (-> Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Draught, Destination, ETA
+- Static (stored in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, PositionFixingDevice, DataSourceType, A, B, C, D. Any value equal to `Unknown` (case-insensitive) is treated as missing (null) and does not trigger contradiction when replaced by a real value later.
+- Dynamic (time-series, dictionary-indexed where string): Timestamp (-> Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Draught, Destination, ETA. String values equal to `Unknown` (case-insensitive) are treated as null (no dictionary entry).
 
 -Per-ship per-day CSV format
 - File: `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.csv`
@@ -59,6 +59,7 @@ Dictionaries and indexing
 
 Missing values and representation
 - Empty CSV cells represent missing values for all column types.
+- Literal `Unknown` (any casing) is normalized to missing (null) for both static and dynamic string fields and is never stored nor indexed.
 - No numeric sentinels like `-1` or `Int64.MinValue` are used in CSV; instead empties map to nullable types in C#.
 
 Merge, deduplication & conflicts
