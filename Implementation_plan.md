@@ -52,7 +52,7 @@ Implementations:
 - `NullShipDayWriter` — no-op for dry-run; tracks row count for reporting.
 
 ShipStatic (per-MMSI static data holder, implements IDisposable)
-- Properties: MMSI, ShipName, CallSign, IMO, ShipType, Cargo, Length, Beam, Draught, Destination (nullable strings/numbers).
+- Properties: MMSI, ShipName, CallSign, IMO, ShipType, Cargo, Length, Beam, Draught (nullable strings/numbers). Destination removed (now purely dynamic and indexed; not stored statically to avoid contradictions when it changes).
 - Responsibilities:
   - Loads existing `<MMSI>.json` on construction (or creates empty if missing).
   - Tracks dirty flag when fields change.

@@ -97,7 +97,7 @@ public sealed class ShipStatic : IDisposable
         MergeField(() => _model.CallSign, v => _model.CallSign = v, d.Callsign, nameof(ShipStaticModel.CallSign));
         MergeField(() => _model.VesselType, v => _model.VesselType = v, d.ShipType, nameof(ShipStaticModel.VesselType));
         MergeField(() => _model.Imo, v => _model.Imo = v, d.IMO, nameof(ShipStaticModel.Imo));
-        MergeField(() => _model.HomePort, v => _model.HomePort = v, d.Destination, nameof(ShipStaticModel.HomePort));
+        // HomePort removed: Destination is dynamic, no static merge
     }
 
     public void SaveIfDirty()
@@ -151,5 +151,4 @@ public class ShipStaticModel
     public string? CallSign { get; set; }
     public string? VesselType { get; set; }
     public string? Imo { get; set; }
-    public string? HomePort { get; set; }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "t0": "2025-03-16",
-  "lastUpdated": "2025-11-19T22:34:30.1483476Z",
+  "lastUpdated": "2025-11-19T23:03:49.8752563Z",
   "dynamicDictionaries": {
     "Destination": [
       "Unknown",
@@ -11,7 +11,9 @@
       "ESBJ FANO",
       "KERTEMINDE",
       "FISHING",
-      "LVRIX\u003ENLRTM"
+      "LVRIX\u003ENLRTM",
+      "PL GDN\u003EDE WVN",
+      "DKSKA"
     ],
     "NavigationalStatus": [
       "Unknown value",
