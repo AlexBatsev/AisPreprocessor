@@ -86,13 +86,17 @@ public sealed class Worker
                     if (!string.IsNullOrWhiteSpace(record.NavigationalStatus))
                     {
                         var nav = record.NavigationalStatus!.Trim();
-                        if (!nav.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
+                        if (!(nav.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ||
+                              nav.Equals("Undefined", StringComparison.OrdinalIgnoreCase) ||
+                              nav.Equals("Undefinite", StringComparison.OrdinalIgnoreCase)))
                             outRow.NavigationalStatusIndex = Config.Instance.GetOrAddIndex("NavigationalStatus", nav);
                     }
                     if (!string.IsNullOrWhiteSpace(record.Destination))
                     {
                         var dest = record.Destination!.Trim();
-                        if (!dest.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
+                        if (!(dest.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ||
+                              dest.Equals("Undefined", StringComparison.OrdinalIgnoreCase) ||
+                              dest.Equals("Undefinite", StringComparison.OrdinalIgnoreCase)))
                             outRow.DestinationIndex = Config.Instance.GetOrAddIndex("Destination", dest);
                     }
 

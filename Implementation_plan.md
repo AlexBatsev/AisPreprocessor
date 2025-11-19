@@ -107,7 +107,7 @@ Worker lifecycle (per input zip)
   - Parse to `ShipData`.
   - Map to `ShipDataOut`:
     - Compute `Time` from `t0`.
-    - For string dynamic fields: if non-empty and not equal to `Unknown` (case-insensitive), call `Config.Instance.GetOrAddIndex(field, value)` to obtain index; else leave `null`.
+    - For string dynamic fields: if non-empty and not equal to `Unknown`, `Undefined`, or `Undefinite` (case-insensitive), call `Config.Instance.GetOrAddIndex(field, value)` to obtain index; else leave `null`.
     - For numeric fields: parse with culture-invariant converters; non-numeric tokens mark `null` and log Warning.
     - Compute `EtaSecondsUntil` if ETA present.
   - Call `IShipDayWriter.WriteRowAsync(row)` and let the per-file writer buffer and flush when needed (based on rows, bytes, or time thresholds).
@@ -196,5 +196,5 @@ Object Ownership
   - uses `IShipDayWriter` instances (obtained from `OutputManager`) but does not dispose them.
 - **OutputManager** (singleton, owned by Program): owns the `writerRegistry` mapping `(mmsi,date)` → `IShipDayWriter`, is responsible for creating and finalizing writers, and provides `GetOrCreateStatic(mmsi, dryRun)` factory.
 - **Config** (singleton, owned by Program): in-memory authoritative for `T0` and `dynamicDictionaries`; mutated by workers and saved on shutdown.
-- **ShipStatic**: created for a given MMSI, returned to the worker; worker owns and disposes it to trigger atomic `<MMSI>.json` persistence. Literal `Unknown` values are normalized to null before contradiction checks so later real values do not raise errors.
+- **ShipStatic**: created for a given MMSI, returned to the worker; worker owns and disposes it to trigger atomic `<MMSI>.json` persistence. Literal `Unknown`, `Undefined`, or `Undefinite` values are normalized to null before contradiction checks so later real values do not raise errors.
 - **IShipDayWriter / FileShipDayWriter**: instances owned by `OutputManager`, used concurrently by workers; `FinalizeAsync()` flushes and performs atomic rename; `OutputManager` removes writer from registry after finalize.

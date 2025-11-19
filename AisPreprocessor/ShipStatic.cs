@@ -69,7 +69,12 @@ public sealed class ShipStatic : IDisposable
         {
             if (string.IsNullOrWhiteSpace(s)) return null;
             var trimmed = s.Trim();
-            return trimmed.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ? null : trimmed;
+            // Treat these literals as missing
+            if (trimmed.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.Equals("Undefined", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.Equals("Undefinite", StringComparison.OrdinalIgnoreCase))
+                return null;
+            return trimmed;
         }
 
         void MergeField(Func<string?> getter, Action<string?> setter, string? incoming, string fieldName)
