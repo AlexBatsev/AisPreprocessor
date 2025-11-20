@@ -20,6 +20,9 @@ public sealed class Worker
         _silenceConflicts = silenceConflicts;
     }
 
+    // track last seen relative seconds per MMSI for this worker to enforce monotonic order
+    private readonly Dictionary<string, long> _lastSeenT = new();
+
     public async Task ProcessAsync()
     {
         Console.WriteLine($"Worker processing: {_inputFile}");
@@ -27,6 +30,19 @@ public sealed class Worker
         long rowCount = 0;
         var mmsiSet = new HashSet<string>();
         var navSamples = new HashSet<string?>();
+        // Determine the target date for this worker from the input filename if possible (aisdk-YYYY-MM-DD)
+        DateOnly? workerDate = null;
+        try
+        {
+            var fileName = Path.GetFileName(_inputFile) ?? string.Empty;
+            var idx = fileName.IndexOf("aisdk-", StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0 && fileName.Length >= idx + "aisdk-".Length + 10)
+            {
+                var cand = fileName.Substring(idx + "aisdk-".Length, 10);
+                if (DateOnly.TryParseExact(cand, "yyyy-MM-dd", out var parsed)) workerDate = parsed;
+            }
+        }
+        catch { }
 
         var tempDir = Path.Combine(Path.GetTempPath(), "AisPreprocessor", Path.GetFileNameWithoutExtension(_inputFile) + "_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
@@ -61,19 +77,42 @@ public sealed class Worker
                     var mmsi = record.MMSI?.Trim();
                     if (string.IsNullOrWhiteSpace(mmsi)) return;
 
+                    // If workerDate is known, only process records that belong to that UTC date
+                    if (workerDate.HasValue)
+                    {
+                        var recDate = DateOnly.FromDateTime(record.Timestamp.ToUniversalTime());
+                        if (recDate != workerDate.Value) return;
+                    }
+
                     // Obtain ShipStatic for this MMSI (cached by OutputManager)
                     if (!staticCache.TryGetValue(mmsi, out var staticData))
                     {
                         staticData = OutputManager.Instance.GetOrCreateStatic(_outputRoot, mmsi, _dryRun, _silenceConflicts);
                         staticCache[mmsi] = staticData;
                     }
+                    // Compute Time as seconds since T0 (date-only, midnight UTC) per spec and enforce monotonic ordering
+                    var baseT0 = Config.Instance.T0.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+                    var tsUtc = record.Timestamp.Kind == DateTimeKind.Utc ? record.Timestamp : record.Timestamp.ToUniversalTime();
+                    var relSeconds = (long)(tsUtc - baseT0).TotalSeconds;
+                    if (!_lastSeenT.TryGetValue(mmsi, out var lastSeen))
+                    {
+                        _lastSeenT[mmsi] = relSeconds;
+                    }
+                    else
+                    {
+                        if (relSeconds < lastSeen)
+                        {
+                            // Skip out-of-order (older) record
+                            return;
+                        }
+                        _lastSeenT[mmsi] = relSeconds;
+                    }
+
                     // Update static fields; contradictions throw per requirements
                     staticData.UpdateFromShipData(record);
-
-                    // Map record to output row
                     var outRow = new ShipDataOut
                     {
-                        Time = new DateTimeOffset(record.Timestamp).ToUnixTimeSeconds(),
+                        Time = relSeconds,
                         Latitude = record.Latitude,
                         Longitude = record.Longitude,
                         ROT = record.ROT,
@@ -81,7 +120,7 @@ public sealed class Worker
                         COG = record.COG,
                         Heading = record.Heading,
                         Draught = record.Draught,
-                        EtaSecondsUntil = record.ETA.HasValue ? (long?)(record.ETA.Value - record.Timestamp).TotalSeconds : null
+                        EtaSecondsUntil = record.ETA.HasValue ? (long?)(record.ETA.Value.ToUniversalTime() - tsUtc).TotalSeconds : null
                     };
 
                     // Dynamic dictionaries: NavigationalStatus and Destination (treat 'Unknown' as null)

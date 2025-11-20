@@ -20,8 +20,8 @@ public sealed class OutputManager
     {
         if (string.IsNullOrWhiteSpace(outputRoot)) throw new ArgumentNullException(nameof(outputRoot));
         if (string.IsNullOrWhiteSpace(mmsi)) throw new ArgumentNullException(nameof(mmsi));
-
-        var folder = Path.Combine(outputRoot, mmsi);
+        var clean = mmsi.Trim();
+        var folder = Path.Combine(outputRoot, clean);
         Directory.CreateDirectory(folder);
         return folder;
     }
@@ -29,7 +29,8 @@ public sealed class OutputManager
     // Create or return canonical IShipDayWriter for (mmsi,dateKey)
     public IShipDayWriter GetOrCreateWriter(string outputRoot, string mmsi, DateOnly date, bool dryRun = false)
     {
-        var key = MakeWriterKey(mmsi, date);
+        var cleanMmsi = (mmsi ?? string.Empty).Trim().ToUpperInvariant();
+        var key = MakeWriterKey(cleanMmsi, date);
         if (_writerRegistry.TryGetValue(key, out var existing)) return existing;
 
         lock (_lock)
@@ -39,12 +40,15 @@ public sealed class OutputManager
             IShipDayWriter writer;
             if (dryRun)
             {
-                writer = new NullShipDayWriter(mmsi, date);
+                writer = new NullShipDayWriter(cleanMmsi, date);
             }
             else
             {
-                var folder = EnsureFolder(outputRoot, mmsi);
+                var folder = EnsureFolder(outputRoot, cleanMmsi);
                 // New naming: per-ship-per-day file is <yyyy-MM-dd>.csv within ship folder (MMSI folder provides ship identity)
+                var final = Path.Combine(folder, $"{date:yyyy-MM-dd}.csv");
+                if (File.Exists(final))
+                    throw new InvalidOperationException($"Final target already exists: {final}");
                 var filename = Path.Combine(folder, $"{date:yyyy-MM-dd}.csv.tmp");
                 writer = new FileShipDayWriter(filename);
             }
@@ -56,13 +60,14 @@ public sealed class OutputManager
 
     public ShipStatic GetOrCreateStatic(string outputRoot, string mmsi, bool dryRun = false, bool silenceConflicts = false)
     {
-        if (_staticCache.TryGetValue(mmsi, out var existing)) return existing;
+        var cleanMmsi = (mmsi ?? string.Empty).Trim();
+        if (_staticCache.TryGetValue(cleanMmsi, out var existing)) return existing;
         lock (_lock)
         {
-            if (_staticCache.TryGetValue(mmsi, out existing)) return existing;
-            var folder = EnsureFolder(outputRoot, mmsi);
-            var s = new ShipStatic(mmsi, folder, dryRun, silenceConflicts);
-            _staticCache[mmsi] = s;
+            if (_staticCache.TryGetValue(cleanMmsi, out existing)) return existing;
+            var folder = EnsureFolder(outputRoot, cleanMmsi);
+            var s = new ShipStatic(cleanMmsi, folder, dryRun, silenceConflicts);
+            _staticCache[cleanMmsi] = s;
             return s;
         }
     }
