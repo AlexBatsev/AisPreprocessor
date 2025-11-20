@@ -44,7 +44,6 @@ public sealed class ShipStatic : IDisposable
         var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             PropertyNameCaseInsensitive = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         };
         try
         {
@@ -107,6 +106,38 @@ public sealed class ShipStatic : IDisposable
             MergeField(() => _model.CallSign, v => _model.CallSign = v, d.Callsign, nameof(ShipStaticModel.CallSign));
             MergeField(() => _model.VesselType, v => _model.VesselType = v, d.ShipType, nameof(ShipStaticModel.VesselType));
             MergeField(() => _model.Imo, v => _model.Imo = v, d.IMO, nameof(ShipStaticModel.Imo));
+
+            // Numeric static fields: Width and Length
+            void MergeNumeric(Func<double?> getter, Action<double?> setter, double? incoming, string fieldName)
+            {
+                if (!incoming.HasValue) return;
+                var current = getter();
+                if (!current.HasValue)
+                {
+                    setter(incoming);
+                    _dirty = true;
+                }
+                else if (Math.Abs(current.Value - incoming.Value) > 1e-6)
+                {
+                    if (_silenceConflicts)
+                        return;
+                    throw new InvalidOperationException($"Contradiction for {_mmsi} field {fieldName}: existing='{current}' incoming='{incoming}'");
+                }
+            }
+
+            MergeNumeric(() => _model.Width, v => _model.Width = v, d.Width, nameof(ShipStaticModel.Width));
+            MergeNumeric(() => _model.Length, v => _model.Length = v, d.Length, nameof(ShipStaticModel.Length));
+            MergeNumeric(() => _model.Draught, v => _model.Draught = v, d.Draught, nameof(ShipStaticModel.Draught));
+
+            // Additional string static fields
+            MergeField(() => _model.TypeOfMobile, v => _model.TypeOfMobile = v, d.TypeOfMobile, nameof(ShipStaticModel.TypeOfMobile));
+            MergeField(() => _model.CargoType, v => _model.CargoType = v, d.CargoType, nameof(ShipStaticModel.CargoType));
+            MergeField(() => _model.PositionFixingDevice, v => _model.PositionFixingDevice = v, d.PositionFixingDevice, nameof(ShipStaticModel.PositionFixingDevice));
+            MergeField(() => _model.DataSourceType, v => _model.DataSourceType = v, d.DataSourceType, nameof(ShipStaticModel.DataSourceType));
+            MergeField(() => _model.A, v => _model.A = v, d.A, nameof(ShipStaticModel.A));
+            MergeField(() => _model.B, v => _model.B = v, d.B, nameof(ShipStaticModel.B));
+            MergeField(() => _model.C, v => _model.C = v, d.C, nameof(ShipStaticModel.C));
+            MergeField(() => _model.D, v => _model.D = v, d.D, nameof(ShipStaticModel.D));
             // Destination dynamic; no static merge
         }
     }
@@ -125,8 +156,7 @@ public sealed class ShipStatic : IDisposable
 
             var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web)
             {
-                WriteIndented = true,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                WriteIndented = true
             };
             var json = JsonSerializer.Serialize(_model, opts);
 
@@ -167,4 +197,15 @@ public class ShipStaticModel
     public string? CallSign { get; set; }
     public string? VesselType { get; set; }
     public string? Imo { get; set; }
+    public double? Width { get; set; }
+    public double? Length { get; set; }
+    public double? Draught { get; set; }
+    public string? TypeOfMobile { get; set; }
+    public string? CargoType { get; set; }
+    public string? PositionFixingDevice { get; set; }
+    public string? DataSourceType { get; set; }
+    public string? A { get; set; }
+    public string? B { get; set; }
+    public string? C { get; set; }
+    public string? D { get; set; }
 }

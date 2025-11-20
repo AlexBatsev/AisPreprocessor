@@ -52,8 +52,10 @@ Implementations:
 - `FileShipDayWriter` — writes to `<MMSI>-yyyy-mm-dd.csv.tmp`, renames to `<MMSI>-yyyy-mm-dd.csv` on finalize.
 - `NullShipDayWriter` — no-op for dry-run; tracks row count for reporting.
 
-ShipStatic (per-MMSI static data holder, implements IDisposable)
-- Properties: MMSI, ShipName, CallSign, IMO, ShipType, Cargo, Length, Beam, Draught (nullable strings/numbers). Destination removed (now purely dynamic and indexed; not stored statically to avoid contradictions when it changes).
+- ShipStatic (per-MMSI static data holder, implements IDisposable)
+- Properties: MMSI, ShipName, CallSign, IMO, ShipType, Cargo, Width, Length, Draught, PositionFixingDevice, DataSourceType, A, B, C, D (nullable strings/numbers).
+  - All static properties are serialized explicitly into `<MMSI>.json` and nulls are written as JSON `null`.
+  - Destination is intentionally removed from static data (now purely dynamic and indexed) to avoid contradictions when it changes frequently.
 - Responsibilities:
   - Loads existing `<MMSI>.json` on construction (or creates empty if missing).
   - Tracks dirty flag when fields change.

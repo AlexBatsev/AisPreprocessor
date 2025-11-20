@@ -50,8 +50,10 @@ Data Formats
    11. `EtaSecondsUntil` (long?) — signed 64-bit seconds until ETA relative to the record Time; integer or empty
 
 Static vs Dynamic Fields
-- Static fields (stored once per MMSI in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, PositionFixingDevice, DataSourceType, A, B, C, D. Literal `Unknown`, `Undefined`, or `Undefinite` (any casing) are treated as missing (null) and ignored so later real values do not count as contradictions.
-- Dynamic fields (time-series in per-day CSVs; strings are dictionary-indexed): Timestamp (→ Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Draught, Destination, ETA (→ EtaSecondsUntil). Dynamic string values equal to `Unknown`, `Undefined`, or `Undefinite` are normalized to null (no dictionary entry; empty CSV cell).
+- Static fields (stored once per MMSI in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, Draught, PositionFixingDevice, DataSourceType, A, B, C, D.
+  - All static fields are serialized explicitly into `<MMSI>.json`; null values are written as JSON `null`.
+  - Literal `Unknown`, `Undefined`, or `Undefinite` (any casing) are treated as missing (null) and ignored so later real values do not count as contradictions.
+- Dynamic fields (time-series in per-day CSVs; strings are dictionary-indexed): Timestamp (→ Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Destination, ETA (→ EtaSecondsUntil). Dynamic string values equal to `Unknown`, `Undefined`, or `Undefinite` are normalized to null (no dictionary entry; empty CSV cell).
 
 CSV parsing examples & rules
 

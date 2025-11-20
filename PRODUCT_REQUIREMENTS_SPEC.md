@@ -32,8 +32,10 @@ Output layout
 - `software` (object): `{ name, version }`
 
 Static vs dynamic fields
-- Static (stored in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, PositionFixingDevice, DataSourceType, A, B, C, D. Any value equal to `Unknown`, `Undefined`, or `Undefinite` (case-insensitive) is treated as missing (null) and does not trigger contradiction when replaced by a real value later.
-- Dynamic (time-series, dictionary-indexed where string): Timestamp (-> Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Draught, Destination, ETA. String values equal to `Unknown`, `Undefined`, or `Undefinite` (case-insensitive) are treated as null (no dictionary entry).
+- Static (stored in `<MMSI>.json`): TypeOfMobile, MMSI, IMO, Callsign, Name, ShipType, CargoType, Width, Length, Draught, PositionFixingDevice, DataSourceType, A, B, C, D.
+  - All static properties are serialized into `<MMSI>.json` explicitly; null values are written as JSON `null`.
+  - Any string value equal to `Unknown`, `Undefined`, or `Undefinite` (case-insensitive) is treated as missing (null) and does not trigger contradiction when replaced by a real value later.
+- Dynamic (time-series, dictionary-indexed where string): Timestamp (-> Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Destination, ETA. String values equal to `Unknown`, `Undefined`, or `Undefinite` (case-insensitive) are treated as null (no dictionary entry).
 
 -Per-ship per-day CSV format
 - File: `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.csv`
