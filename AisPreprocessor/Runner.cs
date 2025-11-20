@@ -30,20 +30,16 @@ public sealed class Runner : IDisposable
             try
             {
                 // Pre-scan existing final per-ship CSV filenames to collect unique dates (fast idempotency check)
+                // New naming: files are <yyyy-MM-dd>.csv inside each <MMSI>/ folder.
                 var existingDates = new HashSet<DateOnly>();
                 if (Directory.Exists(_outputRoot))
                 {
                     var files = Directory.GetFiles(_outputRoot, "*.csv", SearchOption.AllDirectories);
                     foreach (var f in files)
                     {
-                        var name = Path.GetFileName(f);
-                        if (name is null) continue;
-                        // match pattern <mmsi>-YYYY-MM-DD.csv
-                        var dash = name.LastIndexOf('-');
-                        if (dash <= 0) continue;
-                        var datePart = name.Substring(dash + 1);
-                        if (datePart.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)) datePart = datePart.Substring(0, datePart.Length - 4);
-                        if (DateOnly.TryParseExact(datePart, "yyyy-MM-dd", out var d)) existingDates.Add(d);
+                        var name = Path.GetFileNameWithoutExtension(f);
+                        if (string.IsNullOrWhiteSpace(name)) continue;
+                        if (DateOnly.TryParseExact(name, "yyyy-MM-dd", out var d)) existingDates.Add(d);
                     }
                 }
 

@@ -49,7 +49,7 @@ IShipDayWriter (interface for per-ship-per-day writers)
   - `void Dispose()` — cleanup streams.
 
 Implementations:
-- `FileShipDayWriter` — writes to `<MMSI>-yyyy-mm-dd.csv.tmp`, renames to `<MMSI>-yyyy-mm-dd.csv` on finalize.
+- `FileShipDayWriter` — writes to `<yyyy-MM-dd>.csv.tmp` inside `output/<MMSI>/`, renames to `<yyyy-MM-dd>.csv` on finalize.
 - `NullShipDayWriter` — no-op for dry-run; tracks row count for reporting.
 
 - ShipStatic (per-MMSI static data holder, implements IDisposable)

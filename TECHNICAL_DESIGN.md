@@ -32,8 +32,8 @@ Data Formats
 - Per-ship static JSON: `outputFolder/<MMSI>/<MMSI>.json` (written when worker completes file or updates static fields).
 
 -- Per-ship-per-day numeric CSVs:
-  - Naming: `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.csv` (final file; no sequence suffix in this design).
-  - Intermediate when processing: `<MMSI>-yyyy-mm-dd.csv.tmp` (write this temporary file then atomically rename to final name when complete).
+  - Naming: `outputFolder/<MMSI>/<yyyy-MM-dd>.csv` (final file; no sequence suffix in this design).
+  - Intermediate when processing: `<yyyy-MM-dd>.csv.tmp` (file lives inside the ship's `<MMSI>/` folder) then atomically rename to final name when complete.
   - Encoding: UTF-8, comma-separated, CRLF line endings (Windows), invariant decimal point (`.`), headerless.
   - Missing values: empty cell (i.e., ,, between commas).
   - Column order (11 columns total):
@@ -196,7 +196,7 @@ Startup validation and orphan `.csv.tmp` handling
 Input → Output mapping (deciding targets)
 - Deterministic rule to compute which per-ship-per-day CSVs an input file would produce:
   1. Stream the input CSV rows once; for each parsed row map `MMSI` and the row-time → UTC date (from `t0` + Time seconds).
-  2. For each unique `(MMSI, yyyy-mm-dd)` observed, that pair defines a target output file `<MMSI>-yyyy-mm-dd.csv`.
+  2. For each unique `(MMSI, yyyy-mm-dd)` observed, that pair defines a target output file `<yyyy-mm-dd>.csv` inside that ship's folder.
   3. The Runner should compute this set by fast single-pass sampling or full scan depending on mode; use full scan for real runs, sampling allowed for quick dry-run.
 
 
@@ -239,7 +239,7 @@ Worker Behavior
 ```
 
  Dictionary Persistence Policy
- - In-progress per-ship CSVs use the `.csv.tmp` suffix: `<MMSI>-yyyy-mm-dd.csv.tmp`.
+ - In-progress per-ship CSVs use the `.csv.tmp` suffix: `<yyyy-MM-dd>.csv.tmp` inside the ship folder.
  - If the process is terminated (Ctrl+C):
   - Immediate-abort behavior: the runtime cancels workers and does not attempt cleanup.
   - Partial `.tmp` files remain in the output; users can inspect and remove them manually.

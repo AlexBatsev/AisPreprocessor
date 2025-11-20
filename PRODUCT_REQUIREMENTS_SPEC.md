@@ -22,7 +22,7 @@ T0 rules
 Output layout
 - `outputFolder/config.json` — stores `T0`, `lastUpdated`, `version`, `dynamicDictionaries`, and `software` metadata (JSON keys use camelCase).
 - `outputFolder/<MMSI>/<MMSI>.json` — static ship data (one file per unique MMSI). Static fields are written once; if a static field later differs between records, the app throws an explanatory exception (static-contradiction is fatal unless in dry-run non-strict mode).
- - `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.csv` — headerless numeric CSV with daily time-series records for the ship (no compression). While processing, writers MUST use a temporary filename `<MMSI>-yyyy-mm-dd.csv.tmp` and atomically rename to the final filename on successful completion. On startup the Runner MUST fail-fast if any `*.csv.tmp` files are present so the operator can inspect and recover.
+ - `outputFolder/<MMSI>/<yyyy-mm-dd>.csv` — headerless numeric CSV with daily time-series records for the ship (no compression). While processing, writers MUST use a temporary filename `<yyyy-mm-dd>.csv.tmp` inside the ship folder and atomically rename to the final filename on successful completion. On startup the Runner MUST fail-fast if any `*.csv.tmp` files are present so the operator can inspect and recover.
 
 `config.json` (minimal schema)
 - `version` (int)
@@ -38,7 +38,7 @@ Static vs dynamic fields
 - Dynamic (time-series, dictionary-indexed where string): Timestamp (-> Time), Latitude, Longitude, NavigationalStatus, ROT, SOG, COG, Heading, Destination, ETA. String values equal to `Unknown`, `Undefined`, or `Undefinite` (case-insensitive) are treated as null (no dictionary entry).
 
 -Per-ship per-day CSV format
-- File: `outputFolder/<MMSI>/<MMSI>-yyyy-mm-dd.csv`
+- File: `outputFolder/<MMSI>/<yyyy-mm-dd>.csv`
 - Encoding: UTF-8, comma separated, CRLF line endings on Windows, invariant decimal point (`.`), headerless.
 - Column order (position → C# property name & type):
   1. `Time` (long?) — signed 64-bit seconds from T0; empty cell for null

@@ -44,7 +44,8 @@ public sealed class OutputManager
             else
             {
                 var folder = EnsureFolder(outputRoot, mmsi);
-                var filename = Path.Combine(folder, $"{mmsi}-{date:yyyy-MM-dd}.csv.tmp");
+                // New naming: per-ship-per-day file is <yyyy-MM-dd>.csv within ship folder (MMSI folder provides ship identity)
+                var filename = Path.Combine(folder, $"{date:yyyy-MM-dd}.csv.tmp");
                 writer = new FileShipDayWriter(filename);
             }
 
