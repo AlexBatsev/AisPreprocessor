@@ -9,13 +9,15 @@ public sealed class Worker
     private readonly CancellationToken _cancellationToken;
     private readonly string _outputRoot;
     private readonly bool _dryRun;
+    private readonly bool _silenceConflicts;
 
-    public Worker(string inputFile, CancellationToken cancellationToken, string outputRoot, bool dryRun)
+    public Worker(string inputFile, CancellationToken cancellationToken, string outputRoot, bool dryRun, bool silenceConflicts)
     {
         _inputFile = inputFile ?? throw new ArgumentNullException(nameof(inputFile));
         _cancellationToken = cancellationToken;
         _outputRoot = outputRoot ?? throw new ArgumentNullException(nameof(outputRoot));
         _dryRun = dryRun;
+        _silenceConflicts = silenceConflicts;
     }
 
     public async Task ProcessAsync()
@@ -28,7 +30,8 @@ public sealed class Worker
 
         var tempDir = Path.Combine(Path.GetTempPath(), "AisPreprocessor", Path.GetFileNameWithoutExtension(_inputFile) + "_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
-        ShipStatic? currentStatic = null;
+        // Cache static instances per MMSI for duration of this worker run; do not dispose until end.
+        var staticCache = new Dictionary<string, ShipStatic>();
         try
         {
             IEnumerable<string> csvFiles = Enumerable.Empty<string>();
@@ -59,14 +62,13 @@ public sealed class Worker
                     if (string.IsNullOrWhiteSpace(mmsi)) return;
 
                     // Obtain ShipStatic for this MMSI (cached by OutputManager)
-                    if (currentStatic == null || !string.Equals(currentStatic.Mmsi, mmsi, StringComparison.Ordinal))
+                    if (!staticCache.TryGetValue(mmsi, out var staticData))
                     {
-                        currentStatic?.Dispose();
-                        currentStatic = OutputManager.Instance.GetOrCreateStatic(_outputRoot, mmsi, _dryRun);
+                        staticData = OutputManager.Instance.GetOrCreateStatic(_outputRoot, mmsi, _dryRun, _silenceConflicts);
+                        staticCache[mmsi] = staticData;
                     }
-
                     // Update static fields; contradictions throw per requirements
-                    currentStatic.UpdateFromShipData(record);
+                    staticData.UpdateFromShipData(record);
 
                     // Map record to output row
                     var outRow = new ShipDataOut
@@ -115,7 +117,11 @@ public sealed class Worker
         }
         finally
         {
-            try { currentStatic?.SaveIfDirty(); currentStatic?.Dispose(); } catch (Exception ex) { Console.WriteLine($"Warning disposing static: {ex.Message}"); }
+            // Persist and dispose all static instances once
+            foreach (var kv in staticCache)
+            {
+                try { kv.Value.SaveIfDirty(); kv.Value.Dispose(); } catch (Exception ex) { Console.WriteLine($"Warning disposing static for {kv.Key}: {ex.Message}"); }
+            }
             try { Directory.Delete(tempDir, true); } catch { }
         }
     }

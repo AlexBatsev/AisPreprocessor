@@ -18,6 +18,7 @@ Repository layout (suggested additions)
    - `AisPreprocessor.Tests/` (new NUnit test project, sibling project in the solution, file `AisPreprocessor.Tests.csproj`)
  - `AisPreprocessor/` (existing)
   - `Program.cs` (CLI + Runner)
+    - CLI flags include `--silence-conflicts` to suppress static-field contradiction errors and logging.
   - `Worker.cs` (per-input worker implementation)
   - `Config.cs` (singleton: T0 + dynamic dictionaries)
   - `OutputManager.cs` (singleton: writer registry, finalize coordination, static-data cache)

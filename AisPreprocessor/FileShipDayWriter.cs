@@ -7,6 +7,8 @@ public sealed class FileShipDayWriter : IShipDayWriter
     private readonly StreamWriter _writer;
     private readonly object _writeLock = new();
     private readonly HashSet<long> _seenTimes = new();
+    private int _pendingRows;
+    private const int FlushRowThreshold = 5000; // batch size before flush
 
     public FileShipDayWriter(string tmpPath)
     {
@@ -14,9 +16,9 @@ public sealed class FileShipDayWriter : IShipDayWriter
         var dir = Path.GetDirectoryName(_tmpPath) ?? throw new InvalidOperationException("Invalid path");
         Directory.CreateDirectory(dir);
 
-        // Open file for append, allow readers, exclusive write
+        // Open file for append; rely on OS buffering. Larger StreamWriter buffer reduces syscalls.
         _stream = new FileStream(_tmpPath, FileMode.Append, FileAccess.Write, FileShare.Read);
-        _writer = new StreamWriter(_stream) { NewLine = "\n" };
+        _writer = new StreamWriter(_stream, System.Text.Encoding.UTF8, 1 << 20, leaveOpen: true) { NewLine = "\n" }; // 1MB char buffer
     }
 
     public Task WriteRowAsync(ShipDataOut row)
@@ -55,9 +57,11 @@ public sealed class FileShipDayWriter : IShipDayWriter
         lock (_writeLock)
         {
             _writer.WriteLine(line);
-            _writer.Flush();
-            // ensure data is on disk
-            _stream.Flush(true);
+            if (++_pendingRows >= FlushRowThreshold)
+            {
+                _writer.Flush(); // flush to FileStream (not durable sync)
+                _pendingRows = 0;
+            }
         }
 
         return Task.CompletedTask;
@@ -67,6 +71,7 @@ public sealed class FileShipDayWriter : IShipDayWriter
     {
         lock (_writeLock)
         {
+            // Final flush + durable sync once.
             _writer.Flush();
             _stream.Flush(true);
             _writer.Dispose();

@@ -264,6 +264,7 @@ CLI (complete surface)
 - `--precheck` (optional) — run dry-run validation before normal run
 - `--no-merge` (optional) — skip merging; write new temp files instead (debugging)
 - `--help` / `-h` — show help
+ - `--silence-conflicts` (optional) — ignore static-field contradictions silently. When enabled, `ShipStatic.UpdateFromShipData` will skip updates where the incoming value differs from the stored value instead of throwing; no error or warning is emitted.
 
 Logging
 - Console + rotating log files written to `outputFolder/logs/` with configurable verbosity.

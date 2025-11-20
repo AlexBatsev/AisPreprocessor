@@ -6,14 +6,16 @@ public sealed class Runner : IDisposable
     private readonly int _maxWorkers;
     private readonly string _outputRoot;
     private readonly bool _dryRun;
+    private readonly bool _silenceConflicts;
     private readonly CancellationTokenSource _cts = new();
 
-    public Runner(IEnumerable<string> inputFiles, int maxWorkers, string outputRoot, bool dryRun)
+    public Runner(IEnumerable<string> inputFiles, int maxWorkers, string outputRoot, bool dryRun, bool silenceConflicts)
     {
         _inputFiles = inputFiles ?? throw new ArgumentNullException(nameof(inputFiles));
         _maxWorkers = Math.Max(1, maxWorkers);
         _outputRoot = outputRoot ?? throw new ArgumentNullException(nameof(outputRoot));
         _dryRun = dryRun;
+        _silenceConflicts = silenceConflicts;
     }
 
     public async Task<int> RunAsync()
@@ -65,7 +67,7 @@ public sealed class Runner : IDisposable
                     }
 
                     await sem.WaitAsync(_cts.Token);
-                    var worker = new Worker(file, _cts.Token, _outputRoot, _dryRun);
+                    var worker = new Worker(file, _cts.Token, _outputRoot, _dryRun, _silenceConflicts);
                     var t = Task.Run(async () =>
                     {
                         try

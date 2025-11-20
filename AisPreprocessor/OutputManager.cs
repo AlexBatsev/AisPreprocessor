@@ -53,14 +53,14 @@ public sealed class OutputManager
         }
     }
 
-    public ShipStatic GetOrCreateStatic(string outputRoot, string mmsi, bool dryRun = false)
+    public ShipStatic GetOrCreateStatic(string outputRoot, string mmsi, bool dryRun = false, bool silenceConflicts = false)
     {
         if (_staticCache.TryGetValue(mmsi, out var existing)) return existing;
         lock (_lock)
         {
             if (_staticCache.TryGetValue(mmsi, out existing)) return existing;
             var folder = EnsureFolder(outputRoot, mmsi);
-            var s = new ShipStatic(mmsi, folder, dryRun);
+            var s = new ShipStatic(mmsi, folder, dryRun, silenceConflicts);
             _staticCache[mmsi] = s;
             return s;
         }

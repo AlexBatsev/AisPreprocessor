@@ -28,14 +28,25 @@ public class CsvParser
 
         while (await csv.ReadAsync())
         {
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
             try
             {
                 var record = csv.GetRecord<ShipData>();
                 if (perRecord is not null)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        return;
                     await perRecord(record);
+                }
             }
             catch (Exception ex)
             {
+                // If cancellation triggered, exit quietly without flooding logs.
+                if (ex is OperationCanceledException || cancellationToken.IsCancellationRequested)
+                    return;
+
                 Console.WriteLine($"Warning: failed to parse row {csv.Parser.Row}: {ex.Message}");
                 // continue processing next rows
             }

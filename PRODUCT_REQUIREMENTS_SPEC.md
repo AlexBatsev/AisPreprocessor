@@ -83,6 +83,7 @@ CLI surface (accepted)
 - `--precheck` (optional) — run dry-run precheck before normal run
 - `--no-merge` (optional) — skip merging, write new temp files instead (debugging)
 - `--help` / `-h`
+ - `--silence-conflicts` (optional) — when present, static-field contradictions are ignored silently (no error, no log); use with care. This is intended for noisy inputs where static fields like `Name` or `HomePort` change frequently and should not fail processing.
 
 Logging
 - Console + rotating log files written to `outputFolder/logs/` with configurable verbosity.

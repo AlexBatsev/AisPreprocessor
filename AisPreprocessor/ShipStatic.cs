@@ -14,12 +14,15 @@ public sealed class ShipStatic : IDisposable
     private readonly string _pathTmp;
     private ShipStaticModel? _model;
     private bool _dirty;
+    private readonly object _sync = new();
+    private readonly bool _silenceConflicts;
 
-    public ShipStatic(string mmsi, string folder, bool dryRun)
+    public ShipStatic(string mmsi, string folder, bool dryRun, bool silenceConflicts = false)
     {
         _mmsi = mmsi ?? throw new ArgumentNullException(nameof(mmsi));
         _folder = folder ?? throw new ArgumentNullException(nameof(folder));
         _dryRun = dryRun;
+        _silenceConflicts = silenceConflicts;
         _pathFinal = Path.Combine(_folder, $"{_mmsi}.json");
         _pathTmp = Path.Combine(_folder, $"{_mmsi}.json.tmp");
 
@@ -63,7 +66,9 @@ public sealed class ShipStatic : IDisposable
     public void UpdateFromShipData(ShipData d)
     {
         if (d is null) throw new ArgumentNullException(nameof(d));
-        if (_model is null) _model = new ShipStaticModel { Mmsi = _mmsi };
+        lock (_sync)
+        {
+            if (_model is null) _model = new ShipStaticModel { Mmsi = _mmsi };
 
         static string? Normalize(string? s)
         {
@@ -77,57 +82,68 @@ public sealed class ShipStatic : IDisposable
             return trimmed;
         }
 
-        void MergeField(Func<string?> getter, Action<string?> setter, string? incoming, string fieldName)
-        {
-            incoming = Normalize(incoming);
-            if (incoming is null) return; // treat Unknown/empty as missing
-            var current = Normalize(getter());
-            if (current is null)
+            void MergeField(Func<string?> getter, Action<string?> setter, string? incoming, string fieldName)
             {
-                setter(incoming);
-                _dirty = true;
+                incoming = Normalize(incoming);
+                if (incoming is null) return; // treat Unknown/empty as missing
+                var current = Normalize(getter());
+                if (current is null)
+                {
+                    setter(incoming);
+                    _dirty = true;
+                }
+                else if (!string.Equals(current, incoming, StringComparison.Ordinal))
+                {
+                    if (_silenceConflicts)
+                    {
+                        // ignore incoming value silently
+                        return;
+                    }
+                    throw new InvalidOperationException($"Contradiction for {_mmsi} field {fieldName}: existing='{current}' incoming='{incoming}'");
+                }
             }
-            else if (!string.Equals(current, incoming, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"Contradiction for {_mmsi} field {fieldName}: existing='{current}' incoming='{incoming}'");
-            }
-        }
 
-        MergeField(() => _model.Name, v => _model.Name = v, d.Name, nameof(ShipStaticModel.Name));
-        MergeField(() => _model.CallSign, v => _model.CallSign = v, d.Callsign, nameof(ShipStaticModel.CallSign));
-        MergeField(() => _model.VesselType, v => _model.VesselType = v, d.ShipType, nameof(ShipStaticModel.VesselType));
-        MergeField(() => _model.Imo, v => _model.Imo = v, d.IMO, nameof(ShipStaticModel.Imo));
-        // HomePort removed: Destination is dynamic, no static merge
+            MergeField(() => _model.Name, v => _model.Name = v, d.Name, nameof(ShipStaticModel.Name));
+            MergeField(() => _model.CallSign, v => _model.CallSign = v, d.Callsign, nameof(ShipStaticModel.CallSign));
+            MergeField(() => _model.VesselType, v => _model.VesselType = v, d.ShipType, nameof(ShipStaticModel.VesselType));
+            MergeField(() => _model.Imo, v => _model.Imo = v, d.IMO, nameof(ShipStaticModel.Imo));
+            // Destination dynamic; no static merge
+        }
     }
 
     public void SaveIfDirty()
     {
-        if (!_dirty) return;
-        if (_dryRun)
+        lock (_sync)
         {
-            Console.WriteLine($"[dry-run] would save ship static: {_pathFinal}");
+            if (!_dirty) return;
+            if (_dryRun)
+            {
+                Console.WriteLine($"[dry-run] would save ship static: {_pathFinal}");
+                _dirty = false;
+                return;
+            }
+
+            var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            {
+                WriteIndented = true,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            };
+            var json = JsonSerializer.Serialize(_model, opts);
+
+            Directory.CreateDirectory(_folder);
+            // Create/overwrite tmp with exclusive access, then durable flush
+            using (var fs = new FileStream(_pathTmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var sw = new StreamWriter(fs))
+            {
+                sw.Write(json);
+                sw.Flush();
+                fs.Flush(true);
+            }
+            if (File.Exists(_pathFinal))
+                File.Delete(_pathFinal);
+            File.Move(_pathTmp, _pathFinal);
             _dirty = false;
-            return;
         }
-
-        var opts = new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        {
-            WriteIndented = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        };
-        var json = JsonSerializer.Serialize(_model, opts);
-
-        // Write atomically to tmp then move
-        Directory.CreateDirectory(_folder);
-        File.WriteAllText(_pathTmp, json);
-        using (var fs = new FileStream(_pathTmp, FileMode.Open, FileAccess.Read, FileShare.Read))
-        {
-            fs.Flush(true);
-        }
-        if (File.Exists(_pathFinal))
-            File.Delete(_pathFinal);
-        File.Move(_pathTmp, _pathFinal);
-        _dirty = false;
     }
 
     public void Dispose()

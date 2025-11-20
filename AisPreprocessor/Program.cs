@@ -55,7 +55,7 @@ internal class Program
 
         // Create and run Runner (respecting max-workers if provided)
         var maxWorkers = opts.MaxWorkers ?? 4;
-        using var runner = new Runner(inputFiles, maxWorkers, opts.OutputRoot!, opts.DryRun);
+        using var runner = new Runner(inputFiles, maxWorkers, opts.OutputRoot!, opts.DryRun, opts.SilenceConflicts);
         var exitCode = await runner.RunAsync();
 
         // Finalize writers (move tmp -> final)
@@ -72,13 +72,14 @@ internal class Program
         Console.WriteLine("Usage: ais-preprocessor --config <path> --output-root <path> (--input <file> | --input-dir <dir>) [--max-workers N] [--help]");
     }
 
-    private static (bool ShowHelp, string? ConfigPath, List<string> Inputs, string? InputDir, int? MaxWorkers, string? OutputRoot, bool DryRun) ParseArgs(string[] args)
+    private static (bool ShowHelp, string? ConfigPath, List<string> Inputs, string? InputDir, int? MaxWorkers, string? OutputRoot, bool DryRun, bool SilenceConflicts) ParseArgs(string[] args)
     {
         var inputs = new List<string>();
         string? inputDir = null;
         string? config = null;
         bool help = false;
         bool dryRun = false;
+        bool silenceConflicts = false;
         int? maxWorkers = null;
         string? outputRoot = null;
         for (int i = 0; i < args.Length; i++)
@@ -105,13 +106,16 @@ internal class Program
                 case "--dry-run":
                     dryRun = true;
                     break;
+                case "--silence-conflicts":
+                    silenceConflicts = true;
+                    break;
             }
         }
 
-        return (help, config, inputs, inputDir, maxWorkers, outputRoot, dryRun);
+        return (help, config, inputs, inputDir, maxWorkers, outputRoot, dryRun, silenceConflicts);
     }
 
-    private static IEnumerable<string> ResolveInputFiles((bool ShowHelp, string? ConfigPath, List<string> Inputs, string? InputDir, int? MaxWorkers, string? OutputRoot, bool DryRun) opts)
+    private static IEnumerable<string> ResolveInputFiles((bool ShowHelp, string? ConfigPath, List<string> Inputs, string? InputDir, int? MaxWorkers, string? OutputRoot, bool DryRun, bool SilenceConflicts) opts)
     {
         var results = new List<string>();
 
